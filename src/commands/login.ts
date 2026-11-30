@@ -1,9 +1,10 @@
 import {Command} from 'commander';
+import readline from 'readline';
 import {save} from '../utils/credentials';
 import {validate_key, mask_key} from '../utils/auth';
 import {get as get_config, set as set_config} from '../utils/config';
 import {get, post} from '../utils/client';
-import {loopback_flow, device_flow} from '../utils/browser_auth';
+import {loopback_flow, device_flow, github_flow} from '../utils/browser_auth';
 
 const UNLOCKER_ZONE = 'cli_unlocker';
 const BROWSER_ZONE  = 'cli_browser';
@@ -16,6 +17,7 @@ type Zone = {
 type Login_opts = {
     apiKey?: string;
     device?: boolean;
+    github?: boolean;
     customerId?: string;
 };
 
@@ -73,7 +75,17 @@ const resolve_customer_id = async(
     const resolved = cli_customer_id ?? process.env['BRIGHTDATA_CUSTOMER_ID'];
     return resolved?.trim() || undefined;
 };
-
+const prompt_yes_no = (question: string): Promise<boolean>=>
+    new Promise(resolve=>{
+        const rl = readline.createInterface({
+            input: process.stdin,
+            output: process.stderr,
+        });
+        rl.question(question, answer=>{
+            rl.close();
+            resolve(answer.trim().toLowerCase() === 'y');
+        });
+    });
 const handle_login = async(opts: Login_opts)=>{
     let api_key: string;
 
@@ -96,15 +108,48 @@ const handle_login = async(opts: Login_opts)=>{
             process.exit(1);
         }
     }
+    else if (opts.github)
+    {
+        const customer_id = await resolve_customer_id(opts.customerId);
+        try {
+            api_key = (await github_flow({customer_id})).trim();
+        } catch(e) {
+            console.error(`\nGitHub auth failed: ${(e as Error).message}`);
+            const fallback = await prompt_yes_no(
+                'Try device flow instead? [y/N] '
+            );
+            if (!fallback)
+            {
+                process.exit(1);
+            }
+            console.error('Falling back to device flow...');
+            try {
+                api_key = (await device_flow({customer_id})).trim();
+            } catch(e2) {
+                console.error(`Error: Authentication failed: ${(e2 as Error).message}`);
+                process.exit(1);
+            }
+        }
+    }
     else if (opts.device)
     {
         const customer_id = await resolve_customer_id(opts.customerId);
-        api_key = (await device_flow({customer_id})).trim();
+        try {
+            api_key = (await device_flow({customer_id})).trim();
+        } catch(e) {
+            console.error(`Error: Authentication failed: ${(e as Error).message}`);
+            process.exit(1);
+        }
     }
     else
     {
         const customer_id = await resolve_customer_id(opts.customerId);
-        api_key = (await loopback_flow({customer_id})).trim();
+        try {
+            api_key = (await loopback_flow({customer_id})).trim();
+        } catch(e) {
+            console.error(`Error: Authentication failed: ${(e as Error).message}`);
+            process.exit(1);
+        }
     }
 
     save({api_key});
@@ -117,6 +162,7 @@ const login_command = new Command('login')
     .option('-k, --api-key <key>', 'Use API key directly (skips browser)')
     .option('-c, --customer-id <id>', 'Optional Bright Data account ID')
     .option('-d, --device', 'Use device flow for SSH/headless environments')
+    .option('-g, --github', 'Authenticate using GitHub CLI (gh auth token)')
     .action(handle_login);
 
 export {login_command, handle_login};

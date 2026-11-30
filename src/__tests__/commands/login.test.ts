@@ -10,6 +10,8 @@ const mocks = vi.hoisted(()=>({
     client_post: vi.fn(),
     loopback_flow: vi.fn(),
     device_flow: vi.fn(),
+    github_flow: vi.fn(),
+    rl_question: vi.fn(),
 }));
 
 vi.mock('../../utils/credentials', ()=>({
@@ -31,9 +33,19 @@ vi.mock('../../utils/client', ()=>({
     post: mocks.client_post,
 }));
 
+vi.mock('readline', ()=>({
+    default: {
+        createInterface: vi.fn(()=>({
+            question: mocks.rl_question,
+            close: vi.fn(),
+        })),
+    },
+}));
+
 vi.mock('../../utils/browser_auth', ()=>({
     loopback_flow: mocks.loopback_flow,
     device_flow: mocks.device_flow,
+    github_flow: mocks.github_flow,
 }));
 
 import {handle_login} from '../../commands/login';
@@ -56,6 +68,7 @@ describe('commands/login', ()=>{
         mocks.validate_key.mockResolvedValue(true);
         mocks.loopback_flow.mockResolvedValue('oauth_key');
         mocks.device_flow.mockResolvedValue('device_key');
+        mocks.github_flow.mockResolvedValue('github_key');
         vi.spyOn(console, 'error').mockImplementation(()=>undefined);
     });
 
@@ -162,5 +175,109 @@ describe('commands/login', ()=>{
 
         expect(mocks.save).not.toHaveBeenCalled();
         expect(mocks.client_get).not.toHaveBeenCalled();
+    });
+
+    it('uses github flow when --github flag is set', async()=>{
+        await handle_login({github: true});
+
+        expect(mocks.github_flow).toHaveBeenCalledWith({
+            customer_id: undefined,
+        });
+        expect(mocks.loopback_flow).not.toHaveBeenCalled();
+        expect(mocks.device_flow).not.toHaveBeenCalled();
+        expect(mocks.save).toHaveBeenCalledWith({api_key: 'github_key'});
+    });
+
+    it('passes customer_id to github flow', async()=>{
+        await handle_login({github: true, customerId: 'hl_cust'});
+
+        expect(mocks.github_flow).toHaveBeenCalledWith({
+            customer_id: 'hl_cust',
+        });
+        expect(mocks.save).toHaveBeenCalledWith({api_key: 'github_key'});
+    });
+
+    it('falls back to device flow when github flow fails and user answers y', async()=>{
+        mocks.github_flow.mockRejectedValue(new Error('GitHub auth init failed (HTTP 400)'));
+        mocks.rl_question.mockImplementation(
+            (_question: string, cb: (answer: string)=>void)=>cb('y')
+        );
+
+        await handle_login({github: true});
+
+        expect(mocks.github_flow).toHaveBeenCalled();
+        expect(mocks.device_flow).toHaveBeenCalledWith({customer_id: undefined});
+        expect(mocks.save).toHaveBeenCalledWith({api_key: 'device_key'});
+    });
+
+    it('exits 1 when user declines github fallback to device flow', async()=>{
+        const error = new Error('GitHub auth init failed (HTTP 400)');
+        mocks.github_flow.mockRejectedValue(error);
+        mocks.rl_question.mockImplementation(
+            (_question: string, cb: (answer: string)=>void)=>cb('n')
+        );
+        vi.spyOn(process, 'exit').mockImplementation(((
+            code?: string|number|null
+        )=>{
+            throw new Error(`exit:${code}`);
+        }) as never);
+
+        await expect(handle_login({github: true})).rejects.toThrow('exit:1');
+
+        expect(mocks.device_flow).not.toHaveBeenCalled();
+        expect(mocks.save).not.toHaveBeenCalled();
+    });
+
+    it('exits 1 when loopback flow fails', async()=>{
+        mocks.loopback_flow.mockRejectedValue(new Error('Timed out waiting for callback'));
+        vi.spyOn(process, 'exit').mockImplementation(((
+            code?: string|number|null
+        )=>{
+            throw new Error(`exit:${code}`);
+        }) as never);
+
+        await expect(handle_login({})).rejects.toThrow('exit:1');
+
+        expect(mocks.save).not.toHaveBeenCalled();
+        expect(console.error).toHaveBeenCalledWith(
+            expect.stringContaining('Timed out waiting for callback')
+        );
+    });
+
+    it('exits 1 when device flow fails', async()=>{
+        mocks.device_flow.mockRejectedValue(new Error('Device code expired'));
+        vi.spyOn(process, 'exit').mockImplementation(((
+            code?: string|number|null
+        )=>{
+            throw new Error(`exit:${code}`);
+        }) as never);
+
+        await expect(handle_login({device: true})).rejects.toThrow('exit:1');
+
+        expect(mocks.save).not.toHaveBeenCalled();
+        expect(console.error).toHaveBeenCalledWith(
+            expect.stringContaining('Device code expired')
+        );
+    });
+
+    it('exits 1 when github fallback to device flow also fails', async()=>{
+        mocks.github_flow.mockRejectedValue(new Error('GitHub auth init failed (HTTP 400)'));
+        mocks.device_flow.mockRejectedValue(new Error('Device code expired'));
+        mocks.rl_question.mockImplementation(
+            (_question: string, cb: (answer: string)=>void)=>cb('y')
+        );
+        vi.spyOn(process, 'exit').mockImplementation(((
+            code?: string|number|null
+        )=>{
+            throw new Error(`exit:${code}`);
+        }) as never);
+
+        await expect(handle_login({github: true})).rejects.toThrow('exit:1');
+
+        expect(mocks.device_flow).toHaveBeenCalled();
+        expect(mocks.save).not.toHaveBeenCalled();
+        expect(console.error).toHaveBeenCalledWith(
+            expect.stringContaining('Device code expired')
+        );
     });
 });

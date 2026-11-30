@@ -55,6 +55,7 @@ describe('commands/add-mcp', ()=>{
     let original_cwd = '';
     let stdin_tty: PropertyDescriptor|undefined;
     let stdout_tty: PropertyDescriptor|undefined;
+    let original_api_key_env: string|undefined;
 
     beforeEach(()=>{
         vi.clearAllMocks();
@@ -70,6 +71,11 @@ describe('commands/add-mcp', ()=>{
         fs.mkdirSync(project_dir, {recursive: true});
         process.chdir(project_dir);
         process.env['CODEX_HOME'] = codex_home;
+        // Isolate from a real key in the environment: add-mcp now resolves the
+        // key via flag -> env -> stored credentials, so env must be cleared for
+        // the mocked credential to take effect.
+        original_api_key_env = process.env['BRIGHTDATA_API_KEY'];
+        delete process.env['BRIGHTDATA_API_KEY'];
         vi.spyOn(os, 'homedir').mockReturnValue(home_dir);
         Object.defineProperty(process.stdin, 'isTTY', {
             value: true,
@@ -94,6 +100,10 @@ describe('commands/add-mcp', ()=>{
         if (stdout_tty)
             Object.defineProperty(process.stdout, 'isTTY', stdout_tty);
         delete process.env['CODEX_HOME'];
+        if (original_api_key_env === undefined)
+            delete process.env['BRIGHTDATA_API_KEY'];
+        else
+            process.env['BRIGHTDATA_API_KEY'] = original_api_key_env;
         vi.restoreAllMocks();
         if (tmp_dir)
             fs.rmSync(tmp_dir, {recursive: true, force: true});
@@ -105,7 +115,9 @@ describe('commands/add-mcp', ()=>{
         expect(mocks.checkbox).toHaveBeenCalledOnce();
         expect(mocks.select).toHaveBeenCalledOnce();
         expect(mocks.confirm).not.toHaveBeenCalled();
-        expect(read_json(path.join(project_dir, '.claude', 'settings.json')))
+        expect(mocks.warn).toHaveBeenCalledWith(
+            expect.stringContaining('.mcp.json contains your API key'));
+        expect(read_json(path.join(project_dir, '.mcp.json')))
             .toEqual({
                 mcpServers: {
                     'bright-data': get_expected_entry('test_api_key'),
@@ -117,19 +129,18 @@ describe('commands/add-mcp', ()=>{
                     'bright-data': get_expected_entry('test_api_key'),
                 },
             });
-        expect(read_json(path.join(codex_home, 'mcp.json')))
-            .toEqual({
-                mcpServers: {
-                    'bright-data': get_expected_entry('test_api_key'),
-                },
-            });
+        expect(fs.readFileSync(path.join(codex_home, 'config.toml'), 'utf8'))
+            .toContain('[mcp_servers.bright-data]\ncommand = "npx"\n');
         expect(fs.existsSync(path.join(home_dir, '.claude.json'))).toBe(false);
         expect(fs.existsSync(path.join(home_dir, '.cursor', 'mcp.json')))
             .toBe(false);
     });
 
     it('warns and overwrites invalid JSON after confirmation', async()=>{
-        const cursor_config = path.join(project_dir, '.cursor', 'mcp.json');
+        // The product resolves project-scope paths via process.cwd(), which is
+        // canonicalized (e.g. /var -> /private/var on macOS). Build the expected
+        // path the same way so string assertions are not platform-fragile.
+        const cursor_config = path.join(process.cwd(), '.cursor', 'mcp.json');
 
         fs.mkdirSync(path.dirname(cursor_config), {recursive: true});
         fs.writeFileSync(cursor_config, '{invalid-json');

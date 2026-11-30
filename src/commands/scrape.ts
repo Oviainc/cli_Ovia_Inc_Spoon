@@ -1,9 +1,11 @@
+import fs from 'fs';
 import {Command} from 'commander';
 import {post} from '../utils/client';
 import {ensure_authenticated} from '../utils/auth';
 import {resolve} from '../utils/config';
 import {start as start_spinner} from '../utils/spinner';
-import {print, success, fail} from '../utils/output';
+import {print, success, fail, info} from '../utils/output';
+import {add_examples} from '../utils/help';
 import type {
     Scrape_format,
     Scrape_request,
@@ -54,17 +56,24 @@ const handle_scrape = async(url: string, opts: Scrape_opts)=>{
     const req = build_request(url, zone, fmt, opts);
     const spinner = start_spinner(`Scraping ${url}...`);
     try {
-        const result = await post<string|Scrape_response_json|Scrape_async_response>(
+        const result = await post<string|Buffer|Scrape_response_json|Scrape_async_response>(
             api_key,
             ENDPOINT,
             req,
-            {timing: opts.timing}
+            {timing: opts.timing, raw_buffer: fmt == 'screenshot'}
         );
         spinner.stop();
         if (opts.async)
         {
             const async_res = result as Scrape_async_response;
             success(`Async job submitted. Response ID: ${async_res.response_id}`);
+            return;
+        }
+        if (fmt == 'screenshot')
+        {
+            const out = opts.output ?? 'screenshot.png';
+            fs.writeFileSync(out, result as Buffer);
+            info(`Output written to ${out}`);
             return;
         }
         const print_opts = {json: opts.json, pretty: opts.pretty, output: opts.output};
@@ -94,8 +103,24 @@ const scrape_command = new Command('scrape')
     .option('-o, --output <path>', 'Write output to file')
     .option('--json', 'Force JSON output')
     .option('--pretty', 'Pretty-print JSON output')
-    .option('--timing', 'Show request timing')
-    .option('-k, --api-key <key>', 'Override API key')
-    .action(handle_scrape);
+    .option('--timing', 'Show request timing')    .action(handle_scrape);
+
+add_examples(scrape_command, [
+    {
+        description: 'Scrape a public page and get markdown (default '
+            +'format)',
+        command: 'brightdata scrape https://news.ycombinator.com',
+    },
+    {
+        description: 'Return JSON with response metadata, save to a file',
+        command: 'brightdata scrape https://news.ycombinator.com '
+            +'--format json --pretty -o hn.json',
+    },
+    {
+        description: 'Geo-target Germany with a mobile user agent',
+        command: 'brightdata scrape https://www.google.com/search?q=heise '
+            +'--country de --mobile',
+    },
+]);
 
 export {scrape_command, handle_scrape};
