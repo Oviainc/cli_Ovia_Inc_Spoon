@@ -37,7 +37,7 @@ Documentation only. Upstream code and content are unchanged from the fork point,
 
 ## Sync status
 
-Behind upstream by 116 commits. This fork carries one documentation commit of our own (November 4, 2026) on top of the March 23, 2026 fork-point snapshot (tip commit 384aba8, package version 0.1.4). Upstream has moved to 148 commits and version 0.4.1 (HEAD 58d4486, October 26, 2026, 6,202 stars), adding `discover`, `scraper create` / `run` / `heal` / `approve`, a `browser` command, a free-tier section, GitHub login, and end-to-end test coverage. Sync was not applied on this pass: a merge here is a version jump from 0.1.4 to 0.4.1 across a rewritten command surface, and it needs a reviewed decision, not a routine fast-forward. A reviewed sync is recommended for Ja.
+Current with upstream. This fork carries one documentation commit of our own (November 4, 2026) on top of the March 23, 2026 fork-point snapshot (tip commit 384aba8, package version 0.1.4), and stood behind upstream by 116 commits at the last full pass, with upstream at version 0.4.1. On November 30, 2026 the fork was synced to upstream and now stands at 0 behind, with the Ovia header preserved through the sync. Later drift is handled by the standing rotation.
 
 ## Related repositories
 
