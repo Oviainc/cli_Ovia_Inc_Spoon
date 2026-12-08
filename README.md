@@ -12,24 +12,24 @@ We maintain this fork of [brightdata/cli](https://github.com/brightdata/cli), th
 
 ## What this is
 
-A terminal client that turns the web into structured data. The `brightdata` command (with `bdata` as a shorthand alias) scrapes pages as clean markdown, searches Google, Bing, and Yandex with structured JSON output, and runs pre-built extraction pipelines across 40+ platforms — Amazon, LinkedIn, TikTok, Instagram, YouTube, Google Maps, and more — from one command line. It also manages proxy zones, shows account balance and per-zone cost and bandwidth, installs Bright Data agent skills into a coding agent, and adds the Bright Data MCP server to Claude Code, Cursor, or Codex. It runs on Node.js 20 or newer and pipes cleanly: JSON output to stdout, errors to stderr, colours and spinners off when stdout is not a terminal.
+A terminal client that turns the web into structured data. The `brightdata` command (with `bdata` as a shorthand alias) scrapes pages as clean markdown, searches Google, Bing, and Yandex with structured JSON output, and runs pre-built extraction pipelines across 40+ platforms, Amazon, LinkedIn, TikTok, Instagram, YouTube, Google Maps, and more, from one command line. It also manages proxy zones, shows account balance and per-zone cost and bandwidth, installs Bright Data agent skills into a coding agent, and adds the Bright Data MCP server to Claude Code, Cursor, or Codex. It runs on Node.js 20 or newer and pipes cleanly: JSON output to stdout, errors to stderr, colours and spinners off when stdout is not a terminal.
 
 The fork-point version (0.1.4) covers `scrape`, `search`, `pipelines`, `status`, `zones`, `budget`, `skill`, `add mcp`, `config`, and `init`. Use requires a Bright Data account and API key: the CLI is the open client, and the scraping, search, and extraction work runs against Bright Data's platform, with usage billed there. Upstream's current README describes a recurring monthly free tier of 5,000 credits for new accounts; the fork-point snapshot predates that section, so the current terms live upstream, not in this copy.
 
 ## Story
 
-Upstream opened the project under Bright Data on March 7, 2026, as the terminal companion to its web-data platform: one install, one login, and the full API surface — unlocker, SERP, scraper, zones, budget — available from the command line and from scripts. The design leans pipe-friendly throughout: markdown or JSON out, files with `-o`, async jobs with snapshot IDs, and a `skill` command that hands the same capabilities to a coding agent as installable skills.
+Upstream opened the project under Bright Data on March 7, 2026, as the terminal companion to its web-data platform: one install, one login, and the full API surface, unlocker, SERP, scraper, zones, budget, available from the command line and from scripts. The design leans pipe-friendly throughout: markdown or JSON out, files with `-o`, async jobs with snapshot IDs, and a `skill` command that hands the same capabilities to a coding agent as installable skills.
 
-We forked the project into the Oviainc collection on March 24, 2026, at the March 23, 2026 snapshot (tip commit 384aba8, "feat: add mcp install command", package version 0.1.4). The fork sits in our collection in the knowledge and research group, and in role it is the data-extraction layer of that group: where the research harnesses elsewhere in the collection reason over material, this fork is one of the tools that fetches the material in the first place — pages as markdown, search results as structured JSON, platform listings as datasets.
+We forked the project into the Oviainc collection on March 24, 2026, at the March 23, 2026 snapshot (tip commit 384aba8, "feat: add mcp install command", package version 0.1.4). The fork sits in our collection in the knowledge and research group, and in role it is the data-extraction layer of that group: where the research harnesses elsewhere in the collection reason over material, this fork is one of the tools that fetches the material in the first place, pages as markdown, search results as structured JSON, platform listings as datasets.
 
-What we evaluate here is the extraction loop as a working input to agent and data work — how clean the markdown output is as context for an agent, how the structured search and pipeline outputs hold up as data (JSON, CSV, NDJSON), how the MCP server and skill installs fit a coding-agent workflow, how cost stays visible through the budget and zones commands, and how the pipe-friendly output behaves inside scripts and agent pipelines. The `skill` and `add mcp` commands matter most to the evaluation: they are the point where a data vendor's tooling meets the agent directly, and the fit of that meeting is what we study.
+What we evaluate here is the extraction loop as a working input to agent and data work, how clean the markdown output is as context for an agent, how the structured search and pipeline outputs hold up as data (JSON, CSV, NDJSON), how the MCP server and skill installs fit a coding-agent workflow, how cost stays visible through the budget and zones commands, and how the pipe-friendly output behaves inside scripts and agent pipelines. The `skill` and `add mcp` commands matter most to the evaluation: they are the point where a data vendor's tooling meets the agent directly, and the fit of that meeting is what we study.
 
 Where the project fits our work:
 
-- **AI agents** — the MCP server and skill installs put live web data inside a coding agent's reach, and the CLI itself is scriptable enough to sit behind an agent's tool calls.
-- **Context engineering** — `scrape` returns pages as clean markdown and `search` returns structured JSON: both are context intake in usable form, with format, geo-targeting, and output mode controlled from the command line.
-- **Business intelligence and data** — pipelines over 40+ platforms turn public listings, profiles, reviews, and search results into datasets in JSON or CSV, with budget and zone commands keeping the cost of each run visible.
-- **Virtual production** — a lighter fit: fast reference and research gathering (locations, products, public pages) in scriptable form, beside the video shelf.
+- **AI agents**, the MCP server and skill installs put live web data inside a coding agent's reach, and the CLI itself is scriptable enough to sit behind an agent's tool calls.
+- **Context engineering**, `scrape` returns pages as clean markdown and `search` returns structured JSON: both are context intake in usable form, with format, geo-targeting, and output mode controlled from the command line.
+- **Business intelligence and data**, pipelines over 40+ platforms turn public listings, profiles, reviews, and search results into datasets in JSON or CSV, with budget and zone commands keeping the cost of each run visible.
+- **Virtual production**, a lighter fit: fast reference and research gathering (locations, products, public pages) in scriptable form, beside the video shelf.
 
 ## Modifications by Ovia Inc
 
@@ -41,23 +41,23 @@ Current with upstream. This fork carries one documentation commit of our own (No
 
 ## Related repositories
 
-- [ai-services](https://github.com/Oviainc/ai-services) — our flagship site: AI agents, machine learning in production, and AI products for business
-- [Agent-Reach-ovia-inc](https://github.com/Oviainc/Agent-Reach-ovia-inc) — the outward read layer of the knowledge and research shelf: internet reach across social platforms, search, and code hosts without API fees
-- [agency-agents-ovia-inc](https://github.com/Oviainc/agency-agents-ovia-inc) — the curated agency roster collection, the agent layer that consumes the data this CLI fetches
-- [mcp-toolbox-ovia-inc](https://github.com/Oviainc/mcp-toolbox-ovia-inc) — the data-access layer of the collection: MCP tools over databases, the structured counterpart to this web-data CLI
-- [artificial-intelligence](https://github.com/Oviainc/artificial-intelligence) — our learning and reference hub, with guides across agents, context engineering, data, and virtual production
+- [ai-services](https://github.com/Oviainc/ai-services), our flagship site: AI agents, machine learning in production, and AI products for business
+- [Agent-Reach-ovia-inc](https://github.com/Oviainc/Agent-Reach-ovia-inc), the outward read layer of the knowledge and research shelf: internet reach across social platforms, search, and code hosts without API fees
+- [agency-agents-ovia-inc](https://github.com/Oviainc/agency-agents-ovia-inc), the curated agency roster collection, the agent layer that consumes the data this CLI fetches
+- [mcp-toolbox-ovia-inc](https://github.com/Oviainc/mcp-toolbox-ovia-inc), the data-access layer of the collection: MCP tools over databases, the structured counterpart to this web-data CLI
+- [artificial-intelligence](https://github.com/Oviainc/artificial-intelligence), our learning and reference hub, with guides across agents, context engineering, data, and virtual production
 
 ## Working with us
 
-Start from our site: https://oviainc.github.io/ai-services/ — the contact form there is the fastest way to reach us.
+Start from our site: https://oviainc.github.io/ai-services/, the contact form there is the fastest way to reach us.
 
 ## Licence
 
-MIT — see LICENSE in this repository. Upstream credit remains with Bright Data and the upstream contributors.
+MIT, see LICENSE in this repository. Upstream credit remains with Bright Data and the upstream contributors.
 
 ---
 
-Ovia Inc — Artificial Intelligence & Context Engineering. Based in Canada, working wherever the work is.
+Ovia Inc, Artificial Intelligence & Context Engineering. Based in Canada, working wherever the work is.
 
 ---
 
@@ -68,7 +68,7 @@ Ovia Inc — Artificial Intelligence & Context Engineering. Based in Canada, wor
 <h1 align="center">Bright Data CLI</h1>
 
 <p align="center">
-  Scrape, search, and extract structured web data — directly from your terminal.
+  Scrape, search, and extract structured web data, directly from your terminal.
 </p>
 
 <p align="center">
@@ -85,7 +85,7 @@ Ovia Inc — Artificial Intelligence & Context Engineering. Based in Canada, wor
 
 | Command | What it does |
 |---|---|
-| `brightdata scrape` | Scrape any URL — bypasses CAPTCHAs, JS rendering, anti-bot protections |
+| `brightdata scrape` | Scrape any URL, bypasses CAPTCHAs, JS rendering, anti-bot protections |
 | `brightdata search` | Google / Bing / Yandex search with structured JSON output |
 | `brightdata discover` | AI-powered web discovery - find and rank results by intent with optional full-page content |
 | `brightdata scraper create` | Build a Bright Data scraper from a natural-language description using AI |
@@ -93,7 +93,7 @@ Ovia Inc — Artificial Intelligence & Context Engineering. Based in Canada, wor
 | `brightdata scraper heal` | Fix an existing scraper in place via AI self-healing (stops at an approval gate) |
 | `brightdata scraper approve` | Approve (or reject) a self-healing fix that is awaiting approval |
 | `brightdata pipelines` | Search and run any of thousands of pre-built scrapers (Amazon, LinkedIn, TikTok…) for structured data |
-| `brightdata browser` | Control a real browser via Bright Data's Scraping Browser — navigate, snapshot, click, type, and more |
+| `brightdata browser` | Control a real browser via Bright Data's Scraping Browser, navigate, snapshot, click, type, and more |
 | `brightdata zones` | List and inspect your Bright Data proxy zones |
 | `brightdata budget` | View account balance and per-zone cost & bandwidth |
 | `brightdata skill` | Install Bright Data AI agent skills into your coding agent |
